@@ -3,21 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tumaini Attendance</title>
+  <title>Onyunyur Tumaini Academy</title>
   <style>
     :root {
       --bg: #f4f6f8; --card: #ffffff; --text: #1c2733; --muted: #5b6b7a;
-      --brand: #1f6f4a; --bad: #b3261e; --line: #dde3e9;
+      --brand: #1f6f4a; --bad: #b3261e; --warn: #8a5a00; --line: #dde3e9;
+      --ok-bg: #dff3e7; --warn-bg: #fdf0d0; --off-bg: #e6eaee;
     }
     @media (prefers-color-scheme: dark) {
       :root {
         --bg: #12181e; --card: #1b242d; --text: #e8eef3; --muted: #9db0bf;
-        --brand: #2f8f63; --bad: #f2837c; --line: #2c3a46;
+        --brand: #2f8f63; --bad: #f2837c; --warn: #f0c36b; --line: #2c3a46;
+        --ok-bg: #1d3a2c; --warn-bg: #3b3017; --off-bg: #26323c;
       }
     }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); }
     main { max-width: 420px; margin: 0 auto; padding: 16px; }
+    main.wide { max-width: 760px; }
     h1 { font-size: 1.3rem; margin: 8px 0 16px; }
     h2 { font-size: 1.05rem; margin: 0 0 12px; }
     .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
@@ -25,19 +28,30 @@
     input { width: 100%; padding: 12px; font-size: 1rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); }
     button { width: 100%; padding: 14px; font-size: 1rem; font-weight: 600; border: 0; border-radius: 8px; background: var(--brand); color: #fff; margin-top: 12px; cursor: pointer; }
     button.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
+    button.small { width: auto; padding: 8px 14px; font-size: .9rem; margin: 8px 8px 0 0; }
     button:disabled { opacity: .5; cursor: not-allowed; }
     .row { display: flex; gap: 10px; }
     .msg { margin: 12px 0 0; font-size: .95rem; }
     .msg.error { color: var(--bad); }
+    .muted { color: var(--muted); font-size: .88rem; margin: 2px 0 0; }
     .hidden { display: none; }
     ul { list-style: none; padding: 0; margin: 0; }
     li { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
     li:last-child { border-bottom: 0; }
+    .line { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .badge { font-size: .8rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+    .badge.ok { background: var(--ok-bg); color: var(--brand); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); }
+    .badge.off { background: var(--off-bg); color: var(--muted); }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+    .grid .card { margin: 0; text-align: center; padding: 14px 8px; }
+    .num { font-size: 1.9rem; font-weight: 700; }
+    @media (min-width: 600px) { .grid { grid-template-columns: repeat(4, 1fr); } }
   </style>
 </head>
 <body>
-<main>
-  <h1>Tumaini School Academy</h1>
+<main id="mainWrap">
+  <h1>Onyunyur Tumaini Academy</h1>
 
   <section id="loginView" class="card">
     <h2>Sign in</h2>
@@ -63,6 +77,35 @@
       <ul id="records"></ul>
     </div>
     <button id="logoutBtn" class="secondary">Sign out</button>
+  </section>
+
+  <section id="dashView" class="hidden">
+    <div class="card">
+      <h2 id="dashWelcome">Dashboard</h2>
+      <p id="updated" class="muted"></p>
+      <p id="dashMsg" class="msg error"></p>
+      <div class="row">
+        <button id="refreshBtn" class="secondary">Refresh</button>
+        <button id="dashLogoutBtn" class="secondary">Sign out</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card"><div class="num" id="statIn">0</div><div class="muted">In school now</div></div>
+      <div class="card"><div class="num" id="statNot">0</div><div class="muted">Not yet in</div></div>
+      <div class="card"><div class="num" id="statLeft">0</div><div class="muted">Left for the day</div></div>
+      <div class="card"><div class="num" id="statFlagged">0</div><div class="muted">Flagged to review</div></div>
+    </div>
+
+    <div class="card">
+      <h2>Teachers today</h2>
+      <ul id="teacherList"></ul>
+    </div>
+
+    <div class="card">
+      <h2>Flagged records</h2>
+      <ul id="flaggedList"></ul>
+    </div>
   </section>
 </main>
 <script type="module" src="./js/app.js"></script>

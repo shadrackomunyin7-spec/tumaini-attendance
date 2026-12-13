@@ -124,27 +124,104 @@ async function showTeacherView(profile) {
   await loadRecords()
 }
 
+let selfieProblem = ''
+
+function cameraReason(err) {
+  const name = err && err.name
+  if (name === 'NotAllowedError') return 'Camera permission was refused. Allow the camera for this page.'
+  if (name === 'NotFoundError') return 'No camera was found on this device.'
+  if (name === 'NotReadableError') return 'The camera is being used by another app.'
+  return 'Camera error' + (name ? ' (' + name + ')' : '')
+}
+
+// Take a small selfie from the front camera. Returns a JPEG blob, or null.
+async function takeSelfie() {
+  const video = $('cam')
+  let stream = null
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      selfieProblem = 'This browser cannot use the camera here (the page must be https or localhost).'
+      return null
+    }
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 640 } },
+      audio: false
+    })
+    video.muted = true
+    video.srcObject = stream
+    video.classList.remove('hidden')
+    await video.play()
+    await new Promise((resolve) => setTimeout(resolve, 1200)) // let the camera adjust
+
+    const w = video.videoWidth
+    const h = video.videoHeight
+    if (!w || !h) {
+      selfieProblem = 'The camera opened but gave no picture.'
+      return null
+    }
+
+    const scale = Math.min(1, 480 / Math.max(w, h))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(w * scale)
+    canvas.height = Math.round(h * scale)
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.6))
+    if (!blob) selfieProblem = 'Could not make the photo file.'
+    return blob
+  } catch (err) {
+    selfieProblem = cameraReason(err)
+    return null
+  } finally {
+    if (stream) stream.getTracks().forEach((t) => t.stop())
+    video.srcObject = null
+    video.classList.add('hidden')
+  }
+}
+
+async function uploadSelfie(blob, kind) {
+  if (!blob) return null
+  const path = currentUserId + '/' + Date.now() + '-' + kind + '.jpg'
+  const { error } = await supabase.storage
+    .from('selfies')
+    .upload(path, blob, { contentType: 'image/jpeg', upsert: false })
+  if (error) {
+    selfieProblem = 'Photo upload failed: ' + error.message
+    return null
+  }
+  return path
+}
+
 async function record(kind) {
   const msg = $('actionMsg')
   setBusy(true)
-  showMessage(msg, 'Getting your location... this can take up to 40 seconds.', false)
+  selfieProblem = ''
   try {
+    showMessage(msg, 'Look at the camera. A photo is being taken...', false)
+    const photo = await takeSelfie()
+
+    showMessage(msg, 'Getting your location... this can take up to 40 seconds.', false)
     const pos = await getPosition()
+
+    const selfiePath = await uploadSelfie(photo, kind)
+
     const { data, error } = await supabase.rpc('record_gate', {
       p_kind: kind,
       p_lat: pos.coords.latitude,
       p_lng: pos.coords.longitude,
-      p_accuracy: pos.coords.accuracy
+      p_accuracy: pos.coords.accuracy,
+      p_selfie_path: selfiePath
     })
     if (error) throw new Error(error.message)
 
     const rec = Array.isArray(data) ? data[0] : data
     const label = kind === 'in' ? 'Checked in' : 'Checked out'
-    if (rec.inside_school) {
-      showMessage(msg, label + ' at ' + formatTime(rec.recorded_at) + '. You are inside the school area.', false)
+    if (rec.status === 'ok') {
+      showMessage(msg, label + ' at ' + formatTime(rec.recorded_at) + '. Photo and location saved.', false)
     } else {
-      const away = rec.distance_m == null ? '' : ' (about ' + Math.round(rec.distance_m) + ' m from school)'
-      showMessage(msg, label + ', but flagged: ' + (rec.flag_reason || 'outside school area') + away + '. The Director will review it.', true)
+      const away = (!rec.inside_school && rec.distance_m != null)
+        ? ' (about ' + Math.round(rec.distance_m) + ' m from school)' : ''
+      const why = selfieProblem ? ' Reason: ' + selfieProblem : ''
+      showMessage(msg, label + ', but flagged: ' + (rec.flag_reason || 'needs review') + away + '.' + why + ' The Director will review it.', true)
     }
     await loadRecords()
   } catch (err) {
@@ -155,6 +232,34 @@ async function record(kind) {
 }
 
 // ---------- director dashboard ----------
+
+function thumb(path, label) {
+  const img = document.createElement('img')
+  img.className = 'thumb'
+  img.alt = label
+  img.dataset.path = path
+  return img
+}
+
+// Fetch short-lived private links for every selfie on screen, in one request
+async function fillThumbs() {
+  const imgs = Array.from(document.querySelectorAll('img[data-path]'))
+  const paths = Array.from(new Set(imgs.map((i) => i.dataset.path)))
+  if (!paths.length) return
+
+  const { data, error } = await supabase.storage.from('selfies').createSignedUrls(paths, 600)
+  if (error || !data) return
+
+  const urls = new Map()
+  data.forEach((d) => { if (d.signedUrl) urls.set(d.path, d.signedUrl) })
+
+  imgs.forEach((img) => {
+    const url = urls.get(img.dataset.path)
+    if (!url) return
+    img.src = url
+    img.addEventListener('click', () => window.open(url, '_blank', 'noopener'))
+  })
+}
 
 async function decide(id, status, actions) {
   const buttons = actions.querySelectorAll('button')
@@ -221,7 +326,12 @@ function renderTeachers(teachers, todayRecords) {
     const times = []
     if (firstIn) times.push('In ' + formatClock(firstIn.recorded_at))
     if (lastOut) times.push('Out ' + formatClock(lastOut.recorded_at))
-    if (times.length) li.append(el('div', times.join('  -  '), 'muted'))
+
+    const info = el('div', undefined, 'info')
+    if (firstIn && firstIn.selfie_path) info.append(thumb(firstIn.selfie_path, 'Check-in photo of ' + t.full_name))
+    if (lastOut && lastOut.selfie_path) info.append(thumb(lastOut.selfie_path, 'Check-out photo of ' + t.full_name))
+    if (times.length) info.append(el('span', times.join('  -  '), 'muted'))
+    if (info.childNodes.length) li.append(info)
 
     list.appendChild(li)
   })
@@ -250,6 +360,12 @@ function renderFlagged(rows) {
     li.append(el('strong', who + ' - ' + kind))
     li.append(el('div', formatTime(r.recorded_at) + ' - ' + (r.flag_reason || 'Flagged') + away, 'muted'))
 
+    if (r.selfie_path) {
+      const info = el('div', undefined, 'info')
+      info.append(thumb(r.selfie_path, 'Photo of ' + who))
+      li.append(info)
+    }
+
     if (currentRole === 'director') {
       const actions = el('div', undefined, 'actions')
       const approve = el('button', 'Approve', 'small')
@@ -269,10 +385,10 @@ async function loadDashboard() {
   const [teachersRes, todayRes, flaggedRes] = await Promise.all([
     supabase.from('profiles').select('id, full_name')
       .eq('role', 'teacher').eq('active', true).order('full_name'),
-    supabase.from('gate_records').select('teacher_id, kind, recorded_at, status')
+    supabase.from('gate_records').select('teacher_id, kind, recorded_at, status, selfie_path')
       .gte('recorded_at', startIso).order('recorded_at', { ascending: true }),
     supabase.from('gate_records')
-      .select('id, kind, recorded_at, distance_m, flag_reason, profiles(full_name)')
+      .select('id, kind, recorded_at, distance_m, flag_reason, selfie_path, profiles(full_name)')
       .eq('status', 'flagged').order('recorded_at', { ascending: false }).limit(30)
   ])
 
@@ -285,6 +401,7 @@ async function loadDashboard() {
   showMessage($('dashMsg'), '', true)
   renderTeachers(teachersRes.data, todayRes.data)
   renderFlagged(flaggedRes.data)
+  await fillThumbs()
   $('updated').textContent = 'Updated at ' + formatClock(new Date().toISOString())
 }
 

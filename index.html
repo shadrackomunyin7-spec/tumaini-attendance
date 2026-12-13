@@ -47,6 +47,9 @@
     .grid .card { margin: 0; text-align: center; padding: 14px 8px; }
     .num { font-size: 1.9rem; font-weight: 700; }
     @media (min-width: 600px) { .grid { grid-template-columns: repeat(4, 1fr); } }
+    .cam { width: 100%; max-height: 260px; border-radius: 8px; margin-top: 12px; background: #000; object-fit: cover; transform: scaleX(-1); }
+    .thumb { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: var(--off-bg); cursor: pointer; }
+    .info { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
   </style>
 </head>
 <body>
@@ -70,6 +73,8 @@
         <button id="inBtn">Check in</button>
         <button id="outBtn">Check out</button>
       </div>
+      <video id="cam" class="cam hidden" playsinline muted></video>
+      <p class="muted">A photo is taken with each check-in and is shown only to school management.</p>
       <p id="actionMsg" class="msg" aria-live="polite"></p>
     </div>
     <div class="card">

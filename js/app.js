@@ -1,7 +1,13 @@
 import { supabase } from './supabase.js'
 
 const $ = (id) => document.getElementById(id)
+const MANAGEMENT = ['director', 'deputy', 'dos']
+
 let currentUserId = null
+let currentRole = null
+let refreshTimer = null
+
+// ---------- small helpers ----------
 
 // Teachers type a phone number; the login email is built from it.
 // The Director types a real email, which is used as it is.
@@ -19,6 +25,13 @@ function showMessage(el, text, isError) {
   el.classList.toggle('error', Boolean(isError))
 }
 
+function el(tag, text, className) {
+  const node = document.createElement(tag)
+  if (text !== undefined) node.textContent = text
+  if (className) node.className = className
+  return node
+}
+
 function formatTime(iso) {
   return new Date(iso).toLocaleString('en-KE', {
     timeZone: 'Africa/Nairobi',
@@ -27,10 +40,24 @@ function formatTime(iso) {
   })
 }
 
+function formatClock(iso) {
+  return new Date(iso).toLocaleTimeString('en-KE', {
+    timeZone: 'Africa/Nairobi', hour: '2-digit', minute: '2-digit'
+  })
+}
+
+// Midnight today in Kenya (UTC+3, no daylight saving)
+function startOfTodayNairobi() {
+  const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi' }).format(new Date())
+  return new Date(ymd + 'T00:00:00+03:00')
+}
+
 function setBusy(busy) {
   $('inBtn').disabled = busy
   $('outBtn').disabled = busy
 }
+
+// ---------- location ----------
 
 function requestPosition(options) {
   return new Promise((resolve, reject) => {
@@ -63,6 +90,8 @@ async function getPosition() {
   }
 }
 
+// ---------- teacher view ----------
+
 async function loadRecords() {
   const list = $('records')
   list.textContent = ''
@@ -73,11 +102,7 @@ async function loadRecords() {
     .order('recorded_at', { ascending: false })
     .limit(8)
 
-  const addLine = (text) => {
-    const li = document.createElement('li')
-    li.textContent = text
-    list.appendChild(li)
-  }
+  const addLine = (text) => list.appendChild(el('li', text))
 
   if (error) { addLine('Could not load records: ' + error.message); return }
   if (!data.length) { addLine('No records yet.'); return }
@@ -89,14 +114,12 @@ async function loadRecords() {
   })
 }
 
-async function showApp(session) {
-  currentUserId = session.user.id
+async function showTeacherView(profile) {
   $('loginView').classList.add('hidden')
+  $('dashView').classList.add('hidden')
   $('appView').classList.remove('hidden')
+  $('mainWrap').classList.remove('wide')
   showMessage($('actionMsg'), '', false)
-
-  const { data: profile } = await supabase
-    .from('profiles').select('full_name').eq('id', currentUserId).maybeSingle()
   $('welcome').textContent = profile ? 'Welcome, ' + profile.full_name : 'Welcome'
   await loadRecords()
 }
@@ -128,6 +151,167 @@ async function record(kind) {
     showMessage(msg, err.message, true)
   } finally {
     setBusy(false)
+  }
+}
+
+// ---------- director dashboard ----------
+
+async function decide(id, status, actions) {
+  const buttons = actions.querySelectorAll('button')
+  buttons.forEach((b) => { b.disabled = true })
+  showMessage($('dashMsg'), '', true)
+
+  const { data, error } = await supabase
+    .from('gate_records').update({ status }).eq('id', id).select('id')
+
+  if (error || !data || !data.length) {
+    showMessage($('dashMsg'), 'Could not save the decision. ' + (error ? error.message : 'Only the Director can approve or reject.'), true)
+    buttons.forEach((b) => { b.disabled = false })
+    return
+  }
+  await loadDashboard()
+}
+
+function renderTeachers(teachers, todayRecords) {
+  const list = $('teacherList')
+  list.textContent = ''
+
+  const byTeacher = new Map()
+  todayRecords.forEach((r) => {
+    if (!byTeacher.has(r.teacher_id)) byTeacher.set(r.teacher_id, [])
+    byTeacher.get(r.teacher_id).push(r)
+  })
+
+  let inSchool = 0
+  let notYet = 0
+  let left = 0
+
+  if (!teachers.length) list.appendChild(el('li', 'No teachers added yet.'))
+
+  teachers.forEach((t) => {
+    const recs = byTeacher.get(t.id) || []
+    const valid = recs.filter((r) => r.status === 'ok' || r.status === 'approved')
+    const flagged = recs.filter((r) => r.status === 'flagged')
+
+    let label = 'Not checked in'
+    let cls = 'off'
+    let firstIn = null
+    let lastOut = null
+
+    if (valid.length) {
+      const last = valid[valid.length - 1]
+      firstIn = valid.find((r) => r.kind === 'in') || null
+      if (last.kind === 'in') {
+        label = 'In school'; cls = 'ok'; inSchool++
+      } else {
+        label = 'Left'; cls = 'off'; left++
+        lastOut = last
+      }
+    } else if (flagged.length) {
+      label = 'Flagged - review'; cls = 'warn'; notYet++
+    } else {
+      notYet++
+    }
+
+    const li = el('li')
+    const top = el('div', undefined, 'line')
+    top.append(el('strong', t.full_name), el('span', label, 'badge ' + cls))
+    li.append(top)
+
+    const times = []
+    if (firstIn) times.push('In ' + formatClock(firstIn.recorded_at))
+    if (lastOut) times.push('Out ' + formatClock(lastOut.recorded_at))
+    if (times.length) li.append(el('div', times.join('  -  '), 'muted'))
+
+    list.appendChild(li)
+  })
+
+  $('statIn').textContent = inSchool
+  $('statNot').textContent = notYet
+  $('statLeft').textContent = left
+}
+
+function renderFlagged(rows) {
+  const list = $('flaggedList')
+  list.textContent = ''
+  $('statFlagged').textContent = rows.length
+
+  if (!rows.length) {
+    list.appendChild(el('li', 'Nothing waiting for review.'))
+    return
+  }
+
+  rows.forEach((r) => {
+    const who = r.profiles ? r.profiles.full_name : 'Unknown teacher'
+    const kind = r.kind === 'in' ? 'Check in' : 'Check out'
+    const away = r.distance_m == null ? '' : ' (about ' + Math.round(r.distance_m) + ' m away)'
+
+    const li = el('li')
+    li.append(el('strong', who + ' - ' + kind))
+    li.append(el('div', formatTime(r.recorded_at) + ' - ' + (r.flag_reason || 'Flagged') + away, 'muted'))
+
+    if (currentRole === 'director') {
+      const actions = el('div', undefined, 'actions')
+      const approve = el('button', 'Approve', 'small')
+      const reject = el('button', 'Reject', 'small secondary')
+      approve.addEventListener('click', () => decide(r.id, 'approved', actions))
+      reject.addEventListener('click', () => decide(r.id, 'rejected', actions))
+      actions.append(approve, reject)
+      li.append(actions)
+    }
+    list.appendChild(li)
+  })
+}
+
+async function loadDashboard() {
+  const startIso = startOfTodayNairobi().toISOString()
+
+  const [teachersRes, todayRes, flaggedRes] = await Promise.all([
+    supabase.from('profiles').select('id, full_name')
+      .eq('role', 'teacher').eq('active', true).order('full_name'),
+    supabase.from('gate_records').select('teacher_id, kind, recorded_at, status')
+      .gte('recorded_at', startIso).order('recorded_at', { ascending: true }),
+    supabase.from('gate_records')
+      .select('id, kind, recorded_at, distance_m, flag_reason, profiles(full_name)')
+      .eq('status', 'flagged').order('recorded_at', { ascending: false }).limit(30)
+  ])
+
+  const failed = teachersRes.error || todayRes.error || flaggedRes.error
+  if (failed) {
+    showMessage($('dashMsg'), 'Could not load the dashboard: ' + failed.message, true)
+    return
+  }
+
+  showMessage($('dashMsg'), '', true)
+  renderTeachers(teachersRes.data, todayRes.data)
+  renderFlagged(flaggedRes.data)
+  $('updated').textContent = 'Updated at ' + formatClock(new Date().toISOString())
+}
+
+async function showDashboard(profile) {
+  $('loginView').classList.add('hidden')
+  $('appView').classList.add('hidden')
+  $('dashView').classList.remove('hidden')
+  $('mainWrap').classList.add('wide')
+  $('dashWelcome').textContent = profile ? 'Welcome, ' + profile.full_name : 'Dashboard'
+
+  await loadDashboard()
+  if (refreshTimer) clearInterval(refreshTimer)
+  refreshTimer = setInterval(loadDashboard, 60000)
+}
+
+// ---------- sign in / out ----------
+
+async function showApp(session) {
+  currentUserId = session.user.id
+  const { data: profile } = await supabase
+    .from('profiles').select('full_name, role').eq('id', currentUserId).maybeSingle()
+
+  currentRole = profile ? profile.role : 'teacher'
+  if (MANAGEMENT.includes(currentRole)) {
+    await showDashboard(profile)
+  } else {
+    await showTeacherView(profile)
   }
 }
 
@@ -163,9 +347,15 @@ async function login() {
 
 async function logout() {
   await supabase.auth.signOut()
+  if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null }
   currentUserId = null
+  currentRole = null
   $('records').textContent = ''
+  $('teacherList').textContent = ''
+  $('flaggedList').textContent = ''
   $('appView').classList.add('hidden')
+  $('dashView').classList.add('hidden')
+  $('mainWrap').classList.remove('wide')
   $('loginView').classList.remove('hidden')
 }
 
@@ -174,6 +364,8 @@ $('loginSecret').addEventListener('keydown', (e) => { if (e.key === 'Enter') log
 $('inBtn').addEventListener('click', () => record('in'))
 $('outBtn').addEventListener('click', () => record('out'))
 $('logoutBtn').addEventListener('click', logout)
+$('dashLogoutBtn').addEventListener('click', logout)
+$('refreshBtn').addEventListener('click', loadDashboard)
 
 const { data: { session } } = await supabase.auth.getSession()
 if (session) await showApp(session)

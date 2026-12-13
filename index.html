@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tumaini Attendance</title>
+  <style>
+    :root {
+      --bg: #f4f6f8; --card: #ffffff; --text: #1c2733; --muted: #5b6b7a;
+      --brand: #1f6f4a; --bad: #b3261e; --line: #dde3e9;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #12181e; --card: #1b242d; --text: #e8eef3; --muted: #9db0bf;
+        --brand: #2f8f63; --bad: #f2837c; --line: #2c3a46;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); }
+    main { max-width: 420px; margin: 0 auto; padding: 16px; }
+    h1 { font-size: 1.3rem; margin: 8px 0 16px; }
+    h2 { font-size: 1.05rem; margin: 0 0 12px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    label { display: block; font-size: .9rem; color: var(--muted); margin: 12px 0 4px; }
+    input { width: 100%; padding: 12px; font-size: 1rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); }
+    button { width: 100%; padding: 14px; font-size: 1rem; font-weight: 600; border: 0; border-radius: 8px; background: var(--brand); color: #fff; margin-top: 12px; cursor: pointer; }
+    button.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .row { display: flex; gap: 10px; }
+    .msg { margin: 12px 0 0; font-size: .95rem; }
+    .msg.error { color: var(--bad); }
+    .hidden { display: none; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
+    li:last-child { border-bottom: 0; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Tumaini School Academy</h1>
+
+  <section id="loginView" class="card">
+    <h2>Sign in</h2>
+    <label for="loginId">Phone number (Director: email)</label>
+    <input id="loginId" type="text" autocomplete="username">
+    <label for="loginSecret">PIN (Director: password)</label>
+    <input id="loginSecret" type="password" autocomplete="current-password">
+    <button id="loginBtn">Sign in</button>
+    <p id="loginMsg" class="msg error"></p>
+  </section>
+
+  <section id="appView" class="hidden">
+    <div class="card">
+      <h2 id="welcome">Welcome</h2>
+      <div class="row">
+        <button id="inBtn">Check in</button>
+        <button id="outBtn">Check out</button>
+      </div>
+      <p id="actionMsg" class="msg" aria-live="polite"></p>
+    </div>
+    <div class="card">
+      <h2>My recent records</h2>
+      <ul id="records"></ul>
+    </div>
+    <button id="logoutBtn" class="secondary">Sign out</button>
+  </section>
+</main>
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>

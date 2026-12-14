@@ -411,10 +411,61 @@ async function showDashboard(profile) {
   $('dashView').classList.remove('hidden')
   $('mainWrap').classList.add('wide')
   $('dashWelcome').textContent = profile ? 'Welcome, ' + profile.full_name : 'Dashboard'
+  $('addTeacherCard').classList.toggle('hidden', currentRole !== 'director')
 
   await loadDashboard()
   if (refreshTimer) clearInterval(refreshTimer)
   refreshTimer = setInterval(loadDashboard, 60000)
+}
+
+// ---------- add a teacher (Director only) ----------
+
+async function addTeacher() {
+  const msg = $('addMsg')
+  const full_name = $('newName').value.trim()
+  const phone = $('newPhone').value.trim()
+  const pin = $('newPin').value.trim()
+
+  if (!full_name || !phone || !pin) {
+    showMessage(msg, 'Fill in the name, the phone number and the PIN.', true)
+    return
+  }
+  if (!/^\d{6}$/.test(pin)) {
+    showMessage(msg, 'The PIN must be exactly 6 digits.', true)
+    return
+  }
+
+  $('addTeacherBtn').disabled = true
+  showMessage(msg, 'Creating the account...', false)
+
+  const { data, error } = await supabase.functions.invoke('create-teacher', {
+    body: { full_name, phone, pin, has_smartphone: $('newSmartphone').checked }
+  })
+  $('addTeacherBtn').disabled = false
+
+  if (error) {
+    let reason = error.message
+    if (error.name === 'FunctionsFetchError') {
+      reason = 'Could not reach the server function. Check your internet, and that the function is deployed.'
+    }
+    try {
+      if (error.context && typeof error.context.json === 'function') {
+        const body = await error.context.json()
+        if (body && body.error) reason = body.error
+      }
+    } catch (_err) {
+      // keep the default message
+    }
+    showMessage(msg, reason, true)
+    return
+  }
+
+  showMessage(msg, data.full_name + ' was added. They sign in with ' + data.phone + ' and the PIN you chose.', false)
+  $('newName').value = ''
+  $('newPhone').value = ''
+  $('newPin').value = ''
+  $('newSmartphone').checked = true
+  await loadDashboard()
 }
 
 // ---------- sign in / out ----------
@@ -470,6 +521,7 @@ async function logout() {
   $('records').textContent = ''
   $('teacherList').textContent = ''
   $('flaggedList').textContent = ''
+  $('addTeacherCard').classList.add('hidden')
   $('appView').classList.add('hidden')
   $('dashView').classList.add('hidden')
   $('mainWrap').classList.remove('wide')
@@ -483,6 +535,7 @@ $('outBtn').addEventListener('click', () => record('out'))
 $('logoutBtn').addEventListener('click', logout)
 $('dashLogoutBtn').addEventListener('click', logout)
 $('refreshBtn').addEventListener('click', loadDashboard)
+$('addTeacherBtn').addEventListener('click', addTeacher)
 
 const { data: { session } } = await supabase.auth.getSession()
 if (session) await showApp(session)

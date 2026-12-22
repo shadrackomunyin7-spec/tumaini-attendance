@@ -51,6 +51,20 @@
     .thumb { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: var(--off-bg); cursor: pointer; }
     .info { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
     input[type="checkbox"] { width: auto; margin-right: 8px; vertical-align: middle; }
+    .actions { display: flex; flex-wrap: wrap; }
+    .panel { margin-top: 8px; }
+    .panel label { margin: 8px 0 4px; }
+    .qrbox { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+    .qr svg { width: 150px; height: 150px; display: block; border-radius: 6px; }
+    #printSheet { display: none; }
+    @media print {
+      body.printing { background: #fff !important; }
+      body.printing > *:not(#printSheet) { display: none !important; }
+      body.printing #printSheet { display: block; text-align: center; padding: 2cm; color: #000; font-family: system-ui, sans-serif; }
+      body.printing #printSheet svg { width: 12cm; height: 12cm; }
+      body.printing #printSheet h1 { font-size: 2.2rem; }
+    }
+    .school-pic { display: block; width: 100%; aspect-ratio: 20 / 9; object-fit: cover; border-radius: 10px; margin-bottom: 14px; }
   </style>
 </head>
 <body>
@@ -58,6 +72,7 @@
   <h1>Onyunyur Tumaini Academy</h1>
 
   <section id="loginView" class="card">
+    <img class="school-pic" src="images/school.jpg" alt="Onyunyur Tumaini Academy" onerror="this.style.display='none'">
     <h2>Sign in</h2>
     <label for="loginId">Phone number (Director: email)</label>
     <input id="loginId" type="text" autocomplete="username">
@@ -83,6 +98,25 @@
       <ul id="records"></ul>
     </div>
     <button id="logoutBtn" class="secondary">Sign out</button>
+  </section>
+
+  <section id="scanView" class="hidden">
+    <div class="card">
+      <h2 id="scanTitle">Classroom</h2>
+      <p class="muted">Tap the button that matches what you are doing. A photo is taken with each scan and is shown only to school management.</p>
+      <div class="row">
+        <button id="scanInBtn">I am entering</button>
+        <button id="scanOutBtn">I am leaving</button>
+      </div>
+      <video id="scanCam" class="cam hidden" playsinline muted></video>
+      <p id="scanMsg" class="msg" aria-live="polite"></p>
+    </div>
+    <div class="card">
+      <h2>My recent classroom scans</h2>
+      <ul id="scanRecords"></ul>
+    </div>
+    <button id="scanBackBtn" class="secondary">Back to check in</button>
+    <button id="scanLogoutBtn" class="secondary">Sign out</button>
   </section>
 
   <section id="dashView" class="hidden">
@@ -113,6 +147,11 @@
       <ul id="flaggedList"></ul>
     </div>
 
+    <div class="card">
+      <h2>Lesson scans</h2>
+      <ul id="scanList"></ul>
+    </div>
+
     <div id="addTeacherCard" class="card hidden">
       <h2>Add a teacher</h2>
       <label for="newName">Full name</label>
@@ -124,6 +163,22 @@
       <label for="newSmartphone"><input id="newSmartphone" type="checkbox" checked>Teacher has a smartphone</label>
       <button id="addTeacherBtn">Add teacher</button>
       <p id="addMsg" class="msg" aria-live="polite"></p>
+    </div>
+
+    <div id="roomCard" class="card hidden">
+      <h2>Classrooms and QR codes</h2>
+      <p class="muted">Print each code and stick it by the classroom door. Teachers scan it with their phone camera when they enter and when they leave.</p>
+      <label for="newRoom">New classroom name</label>
+      <input id="newRoom" type="text" maxlength="40" autocomplete="off" placeholder="Form 2 East">
+      <button id="addRoomBtn">Add classroom</button>
+      <p id="roomMsg" class="msg" aria-live="polite"></p>
+      <ul id="roomList"></ul>
+    </div>
+
+    <div id="manageCard" class="card hidden">
+      <h2>Manage teachers</h2>
+      <p id="manageMsg" class="msg" aria-live="polite"></p>
+      <ul id="manageList"></ul>
     </div>
   </section>
 </main>

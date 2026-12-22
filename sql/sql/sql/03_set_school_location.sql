@@ -2,8 +2,8 @@
 -- TEST COORDINATES (Eldoret, Iten Rd).
 -- REPLACE with the real Tumaini School Academy coordinates before launch.
 update public.settings
-set latitude = 0.554913,
-    longitude = 35.314750,
+set latitude = 0.628516,
+    longitude = 34.330844,
     radius_m = 1000
 where id = 1;
 

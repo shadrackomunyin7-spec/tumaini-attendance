@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onyunyur Tumaini Academy</title>
+<style>
+  :root { --bg:#f7faf8; --text:#14261d; --green:#155c3b; --maize:#f2b705; --line:#d5e2da; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#101a15; --text:#e7f0ea; --line:#2a3d33; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; line-height:1.6; background:var(--bg); color:var(--text); }
+  header { background:var(--green); color:#fff; border-bottom:8px solid var(--maize); }
+  .wrap { max-width:820px; margin:0 auto; padding:20px; }
+  nav { display:flex; flex-wrap:wrap; gap:16px; align-items:center; }
+  nav a { color:#fff; }
+  nav .staff { margin-left:auto; background:var(--maize); color:#14261d; padding:8px 16px; border-radius:6px; font-weight:700; text-decoration:none; }
+  h1 { font:700 clamp(2rem,7vw,3.6rem)/1.1 Georgia, serif; margin:32px 0 16px; }
+  h2 { font-family:Georgia, serif; margin:28px 0 8px; }
+  img { width:100%; max-height:420px; object-fit:cover; display:block; margin-top:20px; border-radius:8px; }
+  article { border-top:1px solid var(--line); padding:12px 0; white-space:pre-line; }
+  article h3 { margin:0; }
+  footer { border-top:1px solid var(--line); margin-top:32px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav>
+      <a href="#news">News</a><a href="#admissions">Admissions</a><a href="#contact">Contact</a>
+      <a class="staff" href="index.html">Staff sign in</a>
+    </nav>
+    <h1>Onyunyur Tumaini Academy</h1>
+  </div>
+</header>
+<main class="wrap">
+  <img src="images/school.jpg" alt="Our school" onerror="this.style.display='none'">
+
+  <h2>About us</h2>
+  <p>[Write two or three sentences about the school here.]</p>
+
+  <h2 id="news">News</h2>
+  <div id="newsList">Loading news...</div>
+
+  <h2 id="admissions">Admissions</h2>
+  <p>[Add the classes you offer and how parents apply.]</p>
+
+  <h2 id="contact">Contact</h2>
+  <p>Phone: [school phone]<br>Email: [school email]<br>Location: [directions]</p>
+</main>
+<footer><div class="wrap">Onyunyur Tumaini Academy</div></footer>
+<script type="module">
+  import { supabase } from './js/supabase.js'
+  const list = document.getElementById('newsList')
+  const { data, error } = await supabase.from('news')
+    .select('title, body, created_at').order('created_at', { ascending: false }).limit(5)
+  list.textContent = error ? 'News is not available right now.' : data.length ? '' : 'No news yet.'
+  ;(data || []).forEach((n) => {
+    const item = document.createElement('article')
+    const title = document.createElement('h3')
+    const date = document.createElement('small')
+    const body = document.createElement('div')
+    title.textContent = n.title
+    date.textContent = new Date(n.created_at).toLocaleDateString('en-KE', { dateStyle: 'long' })
+    body.textContent = n.body
+    item.append(title, date, body)
+    list.append(item)
+  })
+</script>
+</body>
+</html>

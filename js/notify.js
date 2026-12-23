@@ -1,7 +1,7 @@
 // "Turn on lesson reminders" button. Save as js/notify.js
 import { supabase } from './supabase.js'
 
-const VAPID_PUBLIC_KEY = 'PASTE_YOUR_PUBLIC_KEY_HERE'
+const VAPID_PUBLIC_KEY = 'BE_P2RKQYj168lW6yWA-HboNjRFjneG70vj6nZEvXBekmws-tcuZKlAX9ichU53JJLQbHWLb5BnIxI4svs2xi64'
 
 const button = document.createElement('button')
 button.className = 'secondary'

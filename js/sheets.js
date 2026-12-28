@@ -78,6 +78,9 @@ async function attendanceReport() {
       .lte('recorded_at', to + 'T23:59:59.999+03:00')
       .order('recorded_at').order('id'))
 
+    const { data: off } = await supabase.from('closures').select('start_date, end_date')
+    const closed = (date) => (off || []).some((c) => date >= c.start_date && date <= c.end_date)
+
     const byKey = new Map()
     records.forEach((r) => {
       const key = r.teacher_id + day(new Date(r.recorded_at))
@@ -91,7 +94,7 @@ async function attendanceReport() {
       const weekend = ['Sat', 'Sun'].includes(d.toLocaleDateString('en-US', { timeZone: TZ, weekday: 'short' }))
       teachers.forEach((t) => {
         const recs = byKey.get(t.id + day(d)) || []
-        if (!recs.length && (weekend || !t.active)) return
+        if (!recs.length && (weekend || closed(day(d)) || !t.active)) return
         const valid = recs.filter((r) => r.status === 'ok' || r.status === 'approved')
         const first = valid.find((r) => r.kind === 'in')
         const out = valid.filter((r) => r.kind === 'out').pop()

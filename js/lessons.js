@@ -29,10 +29,14 @@ async function loadLessons() {
       .gte('scanned_at', date + 'T00:00:00+03:00').lte('scanned_at', date + 'T23:59:59+03:00'),
     supabase.from('settings').select('grace_minutes').eq('id', 1).single()
   ])
+  const { data: off } = await supabase.from('closures').select('name')
+    .lte('start_date', date).gte('end_date', date).limit(1)
   const list = $('lesList')
   list.textContent = ''
   const failed = slots.error || scans.error || settings.error
   if (failed) { $('lesSummary').textContent = 'Could not load lessons: ' + failed.message; return }
+
+  if (off?.length) { $('lesSummary').textContent = 'School closed: ' + off[0].name; return }
 
   const count = {}
   slots.data.forEach((s) => {

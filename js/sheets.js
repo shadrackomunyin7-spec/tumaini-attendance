@@ -81,6 +81,10 @@ async function attendanceReport() {
     const { data: off } = await supabase.from('closures').select('start_date, end_date')
     const closed = (date) => (off || []).some((c) => date >= c.start_date && date <= c.end_date)
 
+    const { data: leave } = await supabase.from('leave_requests')
+      .select('teacher_id, start_date, end_date').eq('status', 'approved')
+    const away = (id, date) => (leave || []).some((l) => l.teacher_id === id && date >= l.start_date && date <= l.end_date)
+
     const byKey = new Map()
     records.forEach((r) => {
       const key = r.teacher_id + day(new Date(r.recorded_at))
@@ -99,7 +103,7 @@ async function attendanceReport() {
         const first = valid.find((r) => r.kind === 'in')
         const out = valid.filter((r) => r.kind === 'out').pop()
         const flagged = recs.filter((r) => r.status === 'flagged').length
-        const result = first ? 'Present' : flagged ? 'Needs review' : 'No check-in'
+        const result = first ? 'Present' : flagged ? 'Needs review' : away(t.id, day(d)) ? 'On leave' : 'No check-in'
         rows.push([day(d), t.full_name, t.phone, first ? clock(first.recorded_at) : '',
           out ? clock(out.recorded_at) : '', result, flagged])
       })

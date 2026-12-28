@@ -23,7 +23,7 @@ async function loadLessons() {
   const weekday = new Date(date + 'T12:00:00+03:00').getUTCDay()
   const [slots, scans, settings] = await Promise.all([
     supabase.from('timetable_slots')
-      .select('id, start_time, end_time, profiles(full_name), subjects(name), classes(name)')
+      .select('id, teacher_id, start_time, end_time, profiles(full_name), subjects(name), classes(name)')
       .eq('day_of_week', weekday).lte('effective_from', date).order('start_time'),
     supabase.from('lesson_scans').select('slot_id, status').eq('kind', 'in')
       .gte('scanned_at', date + 'T00:00:00+03:00').lte('scanned_at', date + 'T23:59:59+03:00'),
@@ -31,6 +31,8 @@ async function loadLessons() {
   ])
   const { data: off } = await supabase.from('closures').select('name')
     .lte('start_date', date).gte('end_date', date).limit(1)
+  const { data: leave } = await supabase.from('leave_requests').select('teacher_id')
+    .eq('status', 'approved').lte('start_date', date).gte('end_date', date)
   const list = $('lesList')
   list.textContent = ''
   const failed = slots.error || scans.error || settings.error
@@ -49,6 +51,7 @@ async function loadLessons() {
     else if (Date.now() < start) state = ['Coming', 'off']
     else if (Date.now() < late) state = ['Due now', 'off']
     else if (Date.now() < new Date(date + 'T' + s.end_time + '+03:00').getTime()) state = ['Not in yet', 'warn']
+    if (state[0] !== 'Attended' && leave?.some((l) => l.teacher_id === s.teacher_id)) state = ['Excused', 'off']
     count[state[0]] = (count[state[0]] || 0) + 1
 
     const li = document.createElement('li')

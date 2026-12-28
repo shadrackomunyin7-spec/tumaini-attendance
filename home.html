@@ -9,7 +9,8 @@
   @media (prefers-color-scheme: dark) { :root { --bg:#101a15; --text:#e7f0ea; --line:#2a3d33; } }
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, sans-serif; line-height:1.6; background:var(--bg); color:var(--text); }
-  header { background:var(--green); color:#fff; border-bottom:8px solid var(--maize); }
+  header > .wrap { width:100%; }
+  header { background:linear-gradient(rgba(10,40,25,.45),rgba(10,40,25,.75)), url('images/school.jpg') center/cover, var(--green); min-height:70vh; display:flex; flex-direction:column; justify-content:flex-end; color:#fff; border-bottom:8px solid var(--maize); }
   .wrap { max-width:820px; margin:0 auto; padding:20px; }
   nav { display:flex; flex-wrap:wrap; gap:16px; align-items:center; }
   nav a { color:#fff; }
@@ -27,13 +28,12 @@
   <div class="wrap">
     <nav>
       <a href="#news">News</a><a href="#admissions">Admissions</a><a href="#contact">Contact</a>
-      <a class="staff" href="index.html">Staff sign in</a>
+      <a class="staff" href="index.html?staff">Staff sign in</a>
     </nav>
     <h1>Onyunyur Tumaini Academy</h1>
   </div>
 </header>
 <main class="wrap">
-  <img src="images/school.jpg" alt="Our school" onerror="this.style.display='none'">
 
   <h2>About us</h2>
   <p>[Write two or three sentences about the school here.]</p>

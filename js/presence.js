@@ -6,6 +6,49 @@ const clock = (iso) => iso ? new Date(iso).toLocaleTimeString('en-GB', { timeZon
 const midnight = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi' }).format(new Date()) + 'T00:00:00+03:00'
 const where = () => new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, () => no(new Error('Turn on location and try again.')), { enableHighAccuracy: true, timeout: 20000 }))
 
+// front-camera photo, stored in the teacher's own private folder
+async function selfie(userId) {
+  let stream
+  const video = document.createElement('video')
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false })
+    video.className = 'cam'
+    video.muted = true
+    video.playsInline = true
+    video.srcObject = stream
+    $('prMsg').after(video)
+    await video.play()
+    await new Promise((done) => setTimeout(done, 1200))
+    const scale = Math.min(1, 480 / Math.max(video.videoWidth, video.videoHeight))
+    const canvas = document.createElement('canvas')
+    canvas.width = video.videoWidth * scale
+    canvas.height = video.videoHeight * scale
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
+    const blob = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.6))
+    if (!blob) throw new Error('No picture')
+    const path = userId + '/' + Date.now() + '-presence.jpg'
+    const { error } = await supabase.storage.from('selfies').upload(path, blob, { contentType: 'image/jpeg' })
+    if (error) throw error
+    return path
+  } catch (err) {
+    throw new Error('Could not take the photo. Allow the camera and try again. ' + err.message)
+  } finally {
+    stream?.getTracks().forEach((t) => t.stop())
+    video.remove()
+  }
+}
+
+async function answer(id) {
+  try {
+    const { data: { user } } = await supabase.auth.getUser()
+    $('prMsg').textContent = 'Look at the camera...'
+    const path = await selfie(user.id)
+    $('prMsg').textContent = 'Getting your location...'
+    const { coords } = await where()
+    await run(supabase.rpc('answer_check', { p_id: id, p_lat: coords.latitude, p_lng: coords.longitude, p_selfie: path }), 'prMsg')
+  } catch (err) { $('prMsg').textContent = err.message }
+}
+
 $('appView').querySelector('.card').insertAdjacentHTML('afterend', `
   <div class="card"><h2>Presence and stepping out</h2><ul id="prMine"></ul>
     <label for="prReason">Need to leave the compound? Give a short reason</label><input id="prReason" maxlength="100">
@@ -74,7 +117,16 @@ async function refresh() {
     const result = x.answered_at ? (x.inside ? 'Confirmed at school' : `OUTSIDE school (${Math.round(x.distance_m)} m)`) + ' at ' + clock(x.answered_at)
       : open ? 'waiting' : 'No response'
     const who = teacher ? 'Presence check' : x.profiles?.full_name
-    row(list, `${who} ${clock(x.asked_at)}: ${result}`, teacher && open ? [['I am at school', () => withLocation('answer_check', x.id, 'prMsg')]] : [])
+    row(list, `${who} ${clock(x.asked_at)}: ${result}`, teacher && open ? [['I am at school', () => answer(x.id)]] : [])
+    if (!teacher && x.selfie_path) {
+      const li = list.lastElementChild
+      supabase.storage.from('selfies').createSignedUrl(x.selfie_path, 600).then(({ data }) => {
+        if (!data) return
+        const link = Object.assign(document.createElement('a'), { href: data.signedUrl, target: '_blank', rel: 'noopener' })
+        link.append(Object.assign(document.createElement('img'), { src: data.signedUrl, className: 'thumb', alt: 'Presence photo' }))
+        li.append(link)
+      })
+    }
   })
 }
 
@@ -84,7 +136,13 @@ $('prAsk').addEventListener('click', () => {
   $('prReason').value = ''
   run(supabase.from('exits').insert({ reason }), 'prMsg')
 })
-$('prNow').addEventListener('click', () => run(supabase.rpc('check_now'), 'prErr'))
+$('prNow').addEventListener('click', async () => {
+  const { data, error } = await supabase.rpc('check_now')
+  await refresh()
+  $('prErr').textContent = error ? error.message : data
+    ? data + ' teacher(s) asked.'
+    : 'Nobody to check: no teacher has an accepted check-in today (or they have left or are on leave).'
+})
 new MutationObserver(refresh).observe($('welcome'), { childList: true })
 new MutationObserver(refresh).observe($('updated'), { childList: true })
 setInterval(refresh, 30000)

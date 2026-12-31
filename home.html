@@ -34,6 +34,17 @@
   </div>
 </header>
 <main class="wrap">
+  <style>
+  .go { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .go a { background:#155c3b; color:#fff; padding:12px 18px; border-radius:8px; font-weight:700; text-decoration:none; }
+  .arrow { font-size:2.5rem; color:#f2b705; animation:nudge 1s ease-in-out infinite alternate; }
+  @keyframes nudge { to { transform:translateX(16px); } }
+  @media (prefers-reduced-motion: reduce) { .arrow { animation:none; } }
+</style>
+<div class="go">
+  <span class="arrow" aria-hidden="true">➜</span>
+  <a href="https://www.google.com/maps/dir/?api=1&destination=0.6038082,34.2773582" target="_blank" rel="noopener">Get directions to our school</a>
+</div>
 
   <h2>About us</h2>
   <p>[Write two or three sentences about the school here.]</p>
@@ -67,6 +78,5 @@
   })
 </script>
 <script type="module" src="./js/testimonials.js"></script>
-<script src="./js/directions.js"></script>
 </body>
 </html>

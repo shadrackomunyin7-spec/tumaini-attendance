@@ -66,6 +66,18 @@
       body.printing #printSheet h1 { font-size: 2.2rem; }
     }
     .school-pic { display: block; width: 100%; aspect-ratio: 20 / 9; object-fit: cover; border-radius: 10px; margin-bottom: 14px; }
+    body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1;
+  background: url('images/school.jpg') center / cover no-repeat;
+}
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1;
+  background: var(--bg); opacity: .6;
+}
+body { background: transparent; }
+h1 { background: var(--card); padding: 10px 14px; border-radius: 10px; }
+button.secondary { background: var(--card); }
+@media print { body::before, body::after { display: none; } }
   </style>
 </head>
 <body>

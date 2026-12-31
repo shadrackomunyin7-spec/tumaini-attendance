@@ -21,6 +21,13 @@
   article { border-top:1px solid var(--line); padding:12px 0; white-space:pre-line; }
   article h3 { margin:0; }
   footer { border-top:1px solid var(--line); margin-top:32px; }
+  body { background: transparent; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1;
+  background: url('images/school.jpg') center / cover no-repeat;
+}
+main, footer .wrap { background: var(--bg); border-radius: 10px; }
+main { margin-top: 16px; }
 </style>
 </head>
 <body>

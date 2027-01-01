@@ -47,3 +47,40 @@ for (const view of ['appView', 'dashView']) {
   $(view).append(open)
 }
 $('reBack').addEventListener('click', () => { $('reView').classList.add('hidden'); $(from).classList.remove('hidden') })
+// ---------- experiment and practical videos ----------
+const PRACTICALS = {
+  'Mathematics': 'measuring height with shadows,probability with coins',
+  'English': 'role play lesson,debate skills',
+  'Kiswahili': 'igizo darasani,mjadala darasani',
+  'Science': 'separating mixtures,water cycle model,simple electric circuit',
+  'Biology': 'test for starch in a leaf,osmosis with potato,food tests',
+  'Chemistry': 'acids and bases indicator,filtration and evaporation,rusting experiment',
+  'Physics': 'pendulum experiment,reflection of light,electromagnet',
+  'Social Studies': 'making a school map,mock election in class',
+  'History': 'making a timeline,oral history interview',
+  'Geography': 'soil erosion model,making a rain gauge',
+  'Agriculture': 'soil texture test,seed germination,making compost',
+  'Creative Arts': 'colour mixing,making musical instruments',
+  'CRE': 'bible story role play',
+  'IRE': 'IRE practical lesson',
+  'HRE': 'HRE values activity',
+  'Computer Studies': 'parts of a computer,Scratch first project',
+  'Business Studies': 'class market day,simple bookkeeping activity',
+  'French': 'French classroom dialogue',
+  'Physical Education': 'ball handling drills,relay baton exchange'
+}
+
+$('reList').closest('.card').insertAdjacentHTML('afterend',
+  '<div class="card"><h2>Experiment and practical videos</h2><div id="reVideos"></div><p class="muted">Watch the whole video first. Check that it is safe before trying it with pupils.</p></div>')
+
+function videos() {
+  const subject = $('reSubject').value
+  $('reVideos').replaceChildren(...(PRACTICALS[subject] || '').split(',').map((name) => {
+    const button = Object.assign(document.createElement('button'), { textContent: '▶ ' + name, className: 'secondary' })
+    button.addEventListener('click', () => window.open(
+      'https://www.youtube.com/results?search_query=' + encodeURIComponent(`${name} ${subject} school`), '_blank', 'noopener'))
+    return button
+  }))
+}
+$('reSubject').addEventListener('change', videos)
+videos()

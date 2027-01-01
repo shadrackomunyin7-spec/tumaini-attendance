@@ -47,6 +47,11 @@ main { margin-top: 16px; }
   .arrow { font-size:2.5rem; color:#f2b705; animation:nudge 1s ease-in-out infinite alternate; }
   @keyframes nudge { to { transform:translateX(16px); } }
   @media (prefers-reduced-motion: reduce) { .arrow { animation:none; } }
+  nav a:not(.staff) { padding:8px 14px; border-radius:6px; text-decoration:none; font-weight:700; }
+nav a[href="#news"] { background:#1d5fbf; }
+nav a[href="#admissions"] { background:#6b3fa0; }
+nav a[href="#contact"] { background:#a34700; }
+#jyBtn { background:#1d5fbf !important; }
 </style>
 <div class="go">
   <span class="arrow" aria-hidden="true">➜</span>

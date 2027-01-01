@@ -78,6 +78,28 @@ body { background: transparent; }
 h1 { background: var(--card); padding: 10px 14px; border-radius: 10px; }
 button.secondary { background: var(--card); }
 @media print { body::before, body::after { display: none; } }
+/* main actions */
+#inBtn, #scanInBtn { background:#1b7f3b; }
+#outBtn, #scanOutBtn { background:#b3261e; }
+#loginBtn { background:#1d5fbf; }
+#addTeacherBtn, #addRoomBtn { background:#6b3fa0; }
+
+/* tabs */
+.tabs button:nth-child(1), .tabs button.secondary:nth-child(1) { background:#1b7f3b; color:#fff; }
+.tabs button:nth-child(2), .tabs button.secondary:nth-child(2) { background:#1d5fbf; color:#fff; }
+.tabs button:nth-child(3), .tabs button.secondary:nth-child(3) { background:#6b3fa0; color:#fff; }
+.tabs button:nth-child(4), .tabs button.secondary:nth-child(4) { background:#a34700; color:#fff; }
+.tabs button { opacity:.65; }
+.tabs button:not(.secondary) { opacity:1; outline:3px solid #f2b705; }
+
+/* screen and sign-out buttons */
+#dashView > button.secondary, #appView > button.secondary { background:#00695c; color:#fff; border:0; }
+#logoutBtn, #appView > #logoutBtn, #dashLogoutBtn, #scanLogoutBtn { background:#7a1f1f; color:#fff; }
+#refreshBtn { background:#1d5fbf; color:#fff; }
+
+/* save and other buttons inside cards */
+.card button:not([id]):not(.secondary) { background:#a34700; }
+.card button.small.secondary { background:#455a64; color:#fff; }
   </style>
 </head>
 <body>

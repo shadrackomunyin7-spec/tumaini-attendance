@@ -84,3 +84,35 @@ function videos() {
 }
 $('reSubject').addEventListener('change', videos)
 videos()
+// ---------- videos that play here ----------
+// [subjects, title, YouTube code (the part after v=)]
+const VIDEOS = [
+  ['Biology,Science', 'Testing a leaf for starch', 'Uz7JnVUWCZQ'],
+  ['Biology,Science', 'How to test a leaf for starch', 'l0NmNXIPixw'],
+  ['Physics,Science', 'Circuits, switches, conductors and insulators', 'nxeKne9rKhs']
+]
+
+$('reList').closest('.card').insertAdjacentHTML('afterend',
+  '<div class="card"><h2>Watch here</h2><div id="reWatch"></div></div>')
+
+function watch() {
+  const subject = $('reSubject').value
+  const mine = VIDEOS.filter(([s]) => s.split(',').includes(subject))
+  $('reWatch').textContent = mine.length ? '' : 'No videos added for this subject yet. Use the buttons to search.'
+  for (const [, title, code] of mine) {
+    $('reWatch').appendChild(Object.assign(document.createElement('p'), { textContent: title }))
+    const frame = document.createElement('iframe')
+    frame.src = 'https://www.youtube-nocookie.com/embed/' + code
+    frame.title = title
+    frame.loading = 'lazy'
+    frame.referrerPolicy = 'strict-origin-when-cross-origin'
+    frame.allowFullscreen = true
+    frame.style.cssText = 'width:100%;aspect-ratio:16/9;border:0;border-radius:10px'
+    $('reWatch').append(frame)
+  }
+}
+$('reSubject').addEventListener('change', watch)
+$('reBack').addEventListener('click', () => { $('reWatch').textContent = '' })
+for (const button of document.querySelectorAll('#appView > button, #dashView > button')) {
+  if (button.textContent === 'Teaching resources') button.addEventListener('click', watch)
+}

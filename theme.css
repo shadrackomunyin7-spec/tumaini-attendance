@@ -1,0 +1,13 @@
+﻿body { font-family: 'Segoe UI', system-ui, sans-serif; line-height: 1.5; }
+#mainWrap > h1 {
+  background: linear-gradient(120deg, #123c2a, #1f7a52); color: #fff;
+  padding: 18px; border-radius: 16px; border-bottom: 6px solid #f2b705; text-align: center;
+}
+.card { border-radius: 18px; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+.card h2 { border-left: 5px solid #f2b705; padding-left: 10px; }
+button { border-radius: 12px; transition: transform .15s, filter .15s; }
+button:hover:not(:disabled) { filter: brightness(1.12); transform: translateY(-2px); }
+input:focus, select:focus, textarea:focus, button:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
+.grid .card { border-top: 5px solid #1f7a52; }
+#loginView { max-width: 400px; margin: 0 auto; }
+@media (prefers-reduced-motion: reduce) { button { transition: none; } button:hover:not(:disabled) { transform: none; } }
